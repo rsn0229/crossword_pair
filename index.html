@@ -58,7 +58,6 @@
 
     .newspaper-layout { display: flex; flex-direction: column; width: 100%; }
     
-    /* 💡 layout-top 정렬을 flex-start로 변경하여 헤더와 크로스워드 좌측 라인 일치 */
     .layout-top { width: 100%; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 30px; }
     .layout-bottom { display: flex; width: 100%; gap: 30px; }
     
@@ -77,19 +76,33 @@
     .love-circle::after { content: ''; position: absolute; width: 32px; height: 32px; border: 2px solid #bf360c; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.2s; }
     .crossword-board.hide-love .love-circle::after { opacity: 0; }
 
-    /* 💡 banner-container 너비를 살짝 줄여서 디자인 밸런스 조정 */
     .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; overflow: hidden; border-radius: 2px; margin-left: 0; }
     .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
     .banner-container img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.85; display: none; }
     .banner-container.has-image img { display: block; }
     
-    /* 💡 제목 폰트를 타자기 폰트(Courier Prime)로 변경 */
     .pair-title { position: relative; z-index: 2; font-size: 34px; font-weight: bold; margin: 0; font-family: 'Courier Prime', monospace; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9); text-align: center; }
 
-    .clue-list h3 { margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; }
+.clue-list h3 { 
+  margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; 
+  font-family: 'Chiron Sung HK', serif;
+}
     .clue-list ul { list-style: none; padding: 0; margin: 0 0 25px 0; }
-    .clue-list li { margin-bottom: 10px; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.clue-list li { 
+  margin-bottom: 10px; 
+  font-size: 15px; 
+  line-height: 1.6; 
+  word-break: keep-all; 
+  font-family: 'Chiron Sung HK', serif; 
+  padding-left: 22px; 
+  text-indent: -22px; 
+}
     .clue-num { font-weight: bold; color: #bf360c; margin-right: 6px; font-size: 14px; }
+
+.reporter-name { 
+  width: 100%; text-align: right; font-size: 12px; color: #8d6e63; margin-top: 25px; padding-top: 8px; border-top: 1px dashed #d7ccc8; font-weight: bold;
+  font-family: 'Chiron Sung HK', serif;
+}
 
     .custom-crop-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 999999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .cropper-content { background-color: #ffffff; padding: 20px; width: 90%; max-width: 650px; box-sizing: border-box; }
@@ -109,6 +122,9 @@
           <label style="font-weight: bold; display: block; margin-bottom: 8px;">1. 페어명 및 배너 이미지 설정</label>
           <div class="input-row" style="margin-bottom: 10px;">
             <input type="text" id="pairName" class="clue-input" placeholder="페어명 (예: ANCHOR & WAVES)" style="font-family: 'Gowun Dodum', sans-serif; font-weight: bold; font-size: 16px;">
+          </div>
+          <div class="input-row" style="margin-bottom: 10px;">
+            <input type="text" id="commissionName" class="clue-input" placeholder="커미션주 아이디 (선택사항)" style="font-family: 'Gowun Dodum', sans-serif; font-size: 14px;">
           </div>
           <input type="file" id="imageInput" accept="image/*" style="width: 100%; box-sizing: border-box; background: #fff;">
         </div>
@@ -157,6 +173,7 @@
                 </div>
               </div>
             </div>
+            <div class="reporter-name" id="outReporterName">@229x812</div>
             
           </div>
         </div>
@@ -350,6 +367,14 @@
         bannerContainer.classList.remove('has-image');
       }
 
+      const commissionName = document.getElementById('commissionName').value.trim();
+      const reporterEl = document.getElementById('outReporterName');
+      if (commissionName) {
+        reporterEl.innerText = `@229x812 / ${commissionName}`;
+      } else {
+        reporterEl.innerText = `@229x812`;
+      }
+
       screenInput.classList.add('hidden');
       screenOutput.classList.remove('hidden');
       generateCrossword(pairName, wordsData);
@@ -434,7 +459,6 @@
       board.style.gridTemplateRows = `repeat(${rows}, 40px)`;
       board.innerHTML = '';
 
-      // 💡 LOVE 글자가 모두 존재하는지 히든 로직 검사
       let foundLetters = new Set();
       for (let key in grid) {
         if (grid[key]) foundLetters.add(grid[key].char.toUpperCase());
@@ -444,7 +468,6 @@
       const loveToggleLabel = document.getElementById('loveToggleLabel');
       const chkShowLove = document.getElementById('chkShowLove');
       
-      // 💡 4글자가 모두 있으면 체크박스를 띄우고 서클 활성화, 아니면 아예 숨김 처리
       if (hasAllLove) {
         loveToggleLabel.classList.remove('hidden');
         chkShowLove.checked = true;
@@ -471,7 +494,6 @@
             cellDiv.className = 'cw-cell cw-letter';
             let char = cellData.char;
             
-            // 💡 L,O,V,E 4글자가 전부 크로스워드 상에 있을 때만 서클 디자인을 적용
             if (hasAllLove && ['L','O','V','E'].includes(char) && !loveTracker[char]) {
               cellDiv.classList.add('love-circle');
               loveTracker[char] = true;
