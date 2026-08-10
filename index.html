@@ -71,27 +71,28 @@
     .cw-empty { background: transparent; border: none; }
     .cw-number { position: absolute; top: 2px; left: 3px; font-size: 10px; color: #8d6e63; font-weight: bold; line-height: 1; }
     
-    .cw-char { font-size: 22px; font-family: 'Caveat', cursive; color: transparent; transition: color 0.2s; }
-    .crossword-board.show-answers .cw-char { color: #3e2723; }
+    /* 💡 투명색(transparent) 대신 불투명도(opacity: 0)를 사용하여 캡처 버그 해결 */
+    .cw-char { font-size: 22px; font-family: 'Caveat', cursive; color: #3e2723; opacity: 0; transition: opacity 0.2s; }
+    .crossword-board.show-answers .cw-char { opacity: 1; }
     
     .love-circle::after { content: ''; position: absolute; width: 26px; height: 26px; border: 2px solid #bf360c; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.2s; }
     .crossword-board.hide-love .love-circle::after { opacity: 0; }
 
     .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; border-radius: 2px; margin-left: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
-    .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
+    /* 💡 이미지에 미세하게 오버레이를 만들 수 있는 내부 그림자(box-shadow) 제거 */
+    .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; }
     
     .pair-title { position: relative; z-index: 2; font-size: 34px; font-weight: bold; margin: 0; font-family: 'Courier Prime', monospace; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9); text-align: center; }
 
     .clue-list h3 { margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; font-family: 'Chiron Sung HK', serif; }
     .clue-list ul { list-style: none; padding: 0; margin: 0 0 25px 0; }
     
-    /* 💡 해설 텍스트 줄바꿈 및 영역 이탈 방지 강화 */
     .clue-list li { 
       margin-bottom: 10px; 
       font-size: 15px; 
       line-height: 1.6; 
       word-break: keep-all; 
-      overflow-wrap: break-word; /* 텍스트가 컨테이너를 넘어갈 경우 강제 줄바꿈 */
+      overflow-wrap: break-word; 
       white-space: normal;
       font-family: 'Chiron Sung HK', serif; 
       padding-left: 22px; 
@@ -312,7 +313,6 @@
     });
 
     document.getElementById('applyCropBtn').addEventListener('click', () => {
-      // 💡 앞서 말씀드린 배경 투명화 유지를 위해 'image/png'가 적용되어 있습니다
       if (cropper) croppedImageDataURL = cropper.getCroppedCanvas({ width: 800 }).toDataURL('image/png');
       cropperModal.classList.add('hidden');
     });
@@ -387,7 +387,6 @@
       generateCrossword(pairName, wordsData);
     });
 
-    // 💡 새로운 단어 배치 점수 평가 함수 (가로 확장을 억제하고 다중 겹침을 장려합니다)
     function getPlacementScore(grid, word, startX, startY, isHorizontal) {
       let intersections = 0;
       let minX = 0, maxX = 0, minY = 0, maxY = 0;
@@ -413,10 +412,9 @@
         minY = Math.min(minY, y); maxY = Math.max(maxY, y);
 
         if (grid[`${x},${y}`]) {
-          if (grid[`${x},${y}`].char !== char) return -1; // 충돌 발생
+          if (grid[`${x},${y}`].char !== char) return -1; 
           intersections++;
         } else {
-          // 인접 셀 검사 (글자가 나란히 붙어버리는 것 방지)
           let hasUp = grid[`${x},${y-1}`];
           let hasDown = grid[`${x},${y+1}`];
           let hasLeft = grid[`${x-1},${y}`];
@@ -429,7 +427,6 @@
       let width = maxX - minX + 1;
       let height = maxY - minY + 1;
 
-      // 점수 계산: 겹치는 글자당 +1000점, 가로 확장은 강하게 억제(-50), 세로 확장은 상대적으로 관대하게(-10)
       let score = (intersections * 1000) - (width * 50) - (height * 10);
       return score;
     }
@@ -449,7 +446,6 @@
       };
 
       let wordNum = 1;
-      // 가장 긴 첫 단어 배치
       placeWord(wordsData[0], 0, 0, true, wordNum++);
 
       for (let i = 1; i < wordsData.length; i++) {
@@ -457,7 +453,6 @@
         let bestPlacement = null;
         let bestScore = -Infinity;
 
-        // 💡 가능한 모든 배치 위치를 순회하며 최적의 위치(최고 점수)를 찾습니다
         for (let p = 0; p < placedWords.length; p++) {
           let target = placedWords[p];
           for (let j = 0; j < currentWord.word.length; j++) {
@@ -472,7 +467,6 @@
                 let endNextX = newHoriz ? newX + currentWord.word.length : newX;
                 let endNextY = newHoriz ? newY : newY + currentWord.word.length;
 
-                // 단어의 앞뒤 공간이 비어있는지 확인
                 if (!grid[`${startPrevX},${startPrevY}`] && !grid[`${endNextX},${endNextY}`]) {
                   let score = getPlacementScore(grid, currentWord.word, newX, newY, newHoriz);
                   if (score !== -1 && score > bestScore) {
@@ -485,7 +479,6 @@
           }
         }
 
-        // 찾은 최적의 자리에 단어 배치
         if (bestPlacement) {
           placeWord(currentWord, bestPlacement.x, bestPlacement.y, bestPlacement.isHoriz, wordNum++);
         }
