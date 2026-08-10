@@ -36,9 +36,30 @@
     .newspaper-box::after { bottom: -4px; background: linear-gradient(135deg, var(--paper-bg) 25%, transparent 25%), linear-gradient(225deg, var(--paper-bg) 25%, transparent 25%); background-position: -4px top; background-size: 8px 8px; }
 
     .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
-    .word-group { display: flex; gap: 8px; flex-shrink: 0; }
-    
-    input[type="text"], select.clue-select, input[type="file"] { padding: 10px; border: 1px solid #d7ccc8; border-radius: 0; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s; }
+.word-group { 
+  display: flex; 
+  gap: 8px; 
+  flex-shrink: 0; 
+  max-width: 100%;
+}
+.word-input { 
+  width: 130px; 
+  min-width: 0; 
+  text-transform: uppercase; 
+  font-weight: bold; 
+  font-family: 'Courier Prime', monospace; 
+  font-size: 16px !important; 
+}
+input[type="text"], select.clue-select, input[type="file"] { 
+  box-sizing: border-box; 
+  padding: 10px; 
+  border: 1px solid #d7ccc8; 
+  border-radius: 0; 
+  font-family: inherit; 
+  font-size: 14px; 
+  outline: none; 
+  transition: border 0.2s; 
+}
     input[type="text"]:focus, select.clue-select:focus { border-color: #8d6e63; }
     
     .word-input { width: 130px; text-transform: uppercase; font-weight: bold; font-family: 'Courier Prime', monospace; font-size: 16px !important; }
@@ -111,12 +132,15 @@
     .cropper-container-box { width: 100%; height: 350px; background: #eee; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .cropper-container-box img { display: block; max-width: 100%; max-height: 100%; }
 
-    @media (max-width: 600px) {
-      .newspaper-box { padding: 30px 15px; }
-      .input-row { flex-direction: column; gap: 8px; }
-      .word-group { width: 100%; }
-      .word-input { flex-grow: 1; width: auto; }
-    }
+@media (max-width: 600px) {
+  .newspaper-box { padding: 30px 15px; } 
+  .input-row { flex-direction: column; gap: 8px; }
+  .word-group { width: 100%; }
+  .word-input { 
+    flex: 1; 
+    min-width: 0; 
+  } 
+}
   </style>
 </head>
 <body>
@@ -209,7 +233,6 @@
   </div>
 
   <script>
-    // 기존에 세팅해두신 백엔드 URL 유지
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyyKqmvU36HY_r_952sPQZmw3mcOXZ3rL4jDZmE83lHYCLCePu2c3AxB_rmGGK3Whhjxw/exec"; 
 
     const wordInputs = document.getElementById('wordInputs');
@@ -227,7 +250,6 @@
       `;
     }
 
-    // ✨ 에러를 명확히 잡을 수 있도록 통신 부분(fetchMeaning) 대폭 개선
     async function fetchMeaning(btnElement) {
       const row = btnElement.closest('.input-row');
       const wordInput = row.querySelector('.word-input').value.trim();
@@ -239,13 +261,11 @@
 
       try {
         const response = await fetch(`${GAS_API_URL}?word=${encodeURIComponent(wordInput)}`);
-        
-        // 1차 관문: 서버가 정상적인 200번대 응답을 주지 않을 때
+
         if (!response.ok) {
           throw new Error("서버 응답 오류 (상태코드: " + response.status + ")");
         }
 
-        // 2차 관문: GAS 권한 설정 오류로 인해 JSON 데이터 대신 HTML(구글 로그인 창 등)이 넘어올 때 방어
         const responseText = await response.text();
         let data;
         try {
@@ -289,15 +309,12 @@
           clueContainer.innerHTML = `<input type="text" class="clue-input" value="" placeholder="검색 결과가 없습니다. 직접 입력해주세요.">`;
         }
       } catch (error) {
-        // ✨ 오류 내용을 구체적으로 표시해주도록 변경
         clueContainer.innerHTML = `<input type="text" class="clue-input" style="color:red;" value="[에러] ${error.message}" placeholder="한글 뜻/해설">`;
         console.error("fetchMeaning 상세 에러:", error);
       } finally {
         btnElement.innerText = "뜻 찾기"; btnElement.disabled = false;
       }
     }
-
-    // --- 아래부터는 기존 시각 및 동작 코드 그대로 유지됩니다 ---
     document.getElementById('chkShowAnswers').addEventListener('change', function(e) {
       const board = document.getElementById('crosswordGrid');
       if (e.target.checked) board.classList.add('show-answers');
