@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>페어 크로스워드</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  
+  <style>
+    :root { --paper-bg: #e3e2e1; --soft-black: #2c2c2c; }
+    body { font-family: 'Gowun Dodum', sans-serif; background-color: #c4c3c2; color: #3e2723; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+    h1, h2, h3 { color: #5d4037; }
+    .screen { width: 100%; display: flex; flex-direction: column; align-items: center; animation: fadeIn 0.4s ease-in-out; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .export-overflow-wrapper { width: 100%; max-width: 100vw; overflow-x: auto; display: flex; justify-content: flex-start; padding-bottom: 20px; }
+    @media (min-width: 900px) { .export-overflow-wrapper { justify-content: center; overflow-x: visible; } }
+
+    .export-wrapper { padding: 40px; background-color: #c4c3c2; width: 900px; flex-shrink: 0; box-sizing: border-box; display: flex; justify-content: center; }
+    .newspaper-wrapper { position: relative; width: 100%; margin-top: 15px; }
+    #screen-input .newspaper-wrapper { max-width: 650px; } 
+
+    .masking-tape { position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 110px; height: 32px; background: rgba(255, 255, 255, 0.2); box-shadow: 0 1px 3px rgba(0,0,0,0.05); backdrop-filter: blur(3px); z-index: 10; }
+    
+    .newspaper-box { position: relative; background-color: var(--paper-bg); background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E"); padding: 40px 30px; border-radius: 0; box-sizing: border-box; }
+    .newspaper-box::before, .newspaper-box::after { content: ""; position: absolute; left: 0; width: 100%; height: 4px; z-index: 1; }
+    .newspaper-box::before { top: -4px; background: linear-gradient(45deg, var(--paper-bg) 25%, transparent 25%), linear-gradient(315deg, var(--paper-bg) 25%, transparent 25%); background-position: -4px bottom; background-size: 8px 8px; }
+    .newspaper-box::after { bottom: -4px; background: linear-gradient(135deg, var(--paper-bg) 25%, transparent 25%), linear-gradient(225deg, var(--paper-bg) 25%, transparent 25%); background-position: -4px top; background-size: 8px 8px; }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
+    input[type="text"], select.clue-select, input[type="file"] { padding: 10px; border: 1px solid #d7ccc8; border-radius: 0; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s; }
+    input[type="text"]:focus, select.clue-select:focus { border-color: #8d6e63; }
+    
+    .word-input { width: 130px; text-transform: uppercase; font-weight: bold; font-family: 'Courier Prime', monospace; font-size: 16px !important; }
+    .clue-container { flex-grow: 1; display: flex; flex-direction: column; width: 100%; }
+    .clue-input, .clue-select { width: 100%; box-sizing: border-box; }
+    
+    .btn { padding: 12px 20px; border: none; border-radius: 0; cursor: pointer; font-size: 15px; font-weight: bold; font-family: inherit; transition: background 0.2s, transform 0.1s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-search { background: #e0e0e0; color: #555; padding: 10px; font-size: 13px; white-space: nowrap; height: 38px; }
+    .btn-search:hover { background: #d5d5d5; }
+    .btn-primary { background: #8d6e63; color: white; width: 100%; margin-top: 15px; font-size: 16px; }
+    .btn-primary:hover { background: #6d4c41; }
+    .btn-secondary { background: transparent; border: 1px solid #8d6e63; color: #8d6e63; }
+    .btn-secondary:hover { background: rgba(141, 110, 99, 0.1); }
+
+    .action-buttons { display: flex; gap: 10px; margin-top: 15px; justify-content: center; flex-wrap: wrap; }
+    .toggle-controls { display: flex; gap: 15px; margin-top: 15px; padding: 10px 20px; background: rgba(255,255,255,0.6); border: 1px dashed #a1887f; justify-content: center; font-weight: bold; }
+    .toggle-controls label { cursor: pointer; display: flex; align-items: center; gap: 5px; }
+
+    .newspaper-layout { display: flex; flex-direction: column; width: 100%; }
+    
+    /* 💡 layout-top 정렬을 flex-start로 변경하여 헤더와 크로스워드 좌측 라인 일치 */
+    .layout-top { width: 100%; display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 30px; }
+    .layout-bottom { display: flex; width: 100%; gap: 30px; }
+    
+    .layout-left { flex: 1; border-right: 1px dashed #a1887f; padding-right: 30px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+    .layout-right { flex: 1.2; display: flex; flex-direction: column; }
+
+    .crossword-board { display: grid; gap: 0; background: var(--soft-black); border: 3px solid var(--soft-black); padding: 2px; }
+    .cw-cell { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+    .cw-letter { background: #ffffff; border: 1px solid var(--soft-black); margin-top: -1px; margin-left: -1px; }
+    .cw-empty { background: transparent; border: none; }
+    .cw-number { position: absolute; top: 2px; left: 3px; font-size: 10px; color: #8d6e63; font-weight: bold; line-height: 1; }
+    
+    .cw-char { font-size: 28px; font-family: 'Caveat', cursive; color: transparent; transition: color 0.2s; }
+    .crossword-board.show-answers .cw-char { color: #3e2723; }
+    
+    .love-circle::after { content: ''; position: absolute; width: 32px; height: 32px; border: 2px solid #bf360c; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.2s; }
+    .crossword-board.hide-love .love-circle::after { opacity: 0; }
+
+    /* 💡 banner-container 너비를 살짝 줄여서 디자인 밸런스 조정 */
+    .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; overflow: hidden; border-radius: 2px; margin-left: 0; }
+    .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
+    .banner-container img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.85; display: none; }
+    .banner-container.has-image img { display: block; }
+    
+    /* 💡 제목 폰트를 타자기 폰트(Courier Prime)로 변경 */
+    .pair-title { position: relative; z-index: 2; font-size: 34px; font-weight: bold; margin: 0; font-family: 'Courier Prime', monospace; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9); text-align: center; }
+
+    .clue-list h3 { margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; }
+    .clue-list ul { list-style: none; padding: 0; margin: 0 0 25px 0; }
+    .clue-list li { margin-bottom: 10px; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+    .clue-num { font-weight: bold; color: #bf360c; margin-right: 6px; font-size: 14px; }
+
+    .custom-crop-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 999999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cropper-content { background-color: #ffffff; padding: 20px; width: 90%; max-width: 650px; box-sizing: border-box; }
+    .cropper-container-box { width: 100%; height: 350px; background: #eee; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .cropper-container-box img { display: block; max-width: 100%; max-height: 100%; }
+  </style>
+</head>
+<body>
+
+  <div id="screen-input" class="screen">
+    <div class="newspaper-wrapper">
+      <div class="masking-tape"></div>
+      <div class="newspaper-box">
+        <h2 style="font-family: 'Courier Prime', monospace; text-align: center; margin-bottom: 20px; margin-top: 0;">CROSSWORD PUZZLE</h2>
+        
+        <div style="background: rgba(255,255,255,0.5); padding: 15px; margin-bottom: 20px; border: 1px dashed #d7ccc8;">
+          <label style="font-weight: bold; display: block; margin-bottom: 8px;">1. 페어명 및 배너 이미지 설정</label>
+          <div class="input-row" style="margin-bottom: 10px;">
+            <input type="text" id="pairName" class="clue-input" placeholder="페어명 (예: ANCHOR & WAVES)" style="font-family: 'Gowun Dodum', sans-serif; font-weight: bold; font-size: 16px;">
+          </div>
+          <input type="file" id="imageInput" accept="image/*" style="width: 100%; box-sizing: border-box; background: #fff;">
+        </div>
+        
+        <div id="wordInputs">
+          <label style="font-weight: bold; display: block; margin-bottom: 8px;">2. 십자말풀이 단어 입력</label>
+        </div>
+        
+        <button class="btn btn-primary" id="generateBtn">크로스워드 생성하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-output" class="screen hidden">
+    <div class="toggle-controls">
+      <label><input type="checkbox" id="chkShowAnswers"> 정답 표시 (손글씨)</label>
+      <label id="loveToggleLabel"><input type="checkbox" id="chkShowLove" checked> LOVE 서클 표시</label>
+    </div>
+
+    <div class="export-overflow-wrapper">
+      <div id="captureArea" class="export-wrapper">
+        <div class="newspaper-wrapper">
+          <div class="masking-tape"></div>
+          <div class="newspaper-box newspaper-layout">
+            
+            <div class="layout-top">
+              <div class="banner-container" id="bannerContainer">
+                <img id="outBannerImg" src="">
+                <h2 class="pair-title" id="outPairName">PAIR NAME</h2>
+              </div>
+            </div>
+            
+            <div class="layout-bottom">
+              <div class="layout-left">
+                <div class="crossword-board" id="crosswordGrid"></div>
+              </div>
+              
+              <div class="layout-right">
+                <div class="clue-list">
+                  <h3>가로 열쇠</h3>
+                  <ul id="acrossClues"></ul>
+                </div>
+                <div class="clue-list" style="margin-top: 20px;">
+                  <h3>세로 열쇠</h3>
+                  <ul id="downClues"></ul>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="action-buttons">
+      <button class="btn btn-secondary" id="backBtn">돌아가서 수정하기</button>
+      <button class="btn btn-primary" id="downloadBtn" style="width: auto; margin-top: 0;">이미지로 다운로드</button>
+    </div>
+  </div>
+
+  <div id="cropperModal" class="custom-crop-modal hidden">
+    <div class="cropper-content">
+      <h3 style="margin-top: 0;">배너 이미지 자르기</h3>
+      <div class="cropper-container-box">
+        <img id="cropperImage" src="">
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="cancelCropBtn" class="btn btn-secondary" style="flex: 1;">취소</button>
+        <button id="applyCropBtn" class="btn btn-primary" style="flex: 1; margin-top: 0;">자르기 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyyKqmvU36HY_r_952sPQZmw3mcOXZ3rL4jDZmE83lHYCLCePu2c3AxB_rmGGK3Whhjxw/exec"; 
+
+    const wordInputs = document.getElementById('wordInputs');
+    for (let i = 0; i < 6; i++) {
+      wordInputs.innerHTML += `
+        <div class="input-row">
+          <input type="text" class="word-input" placeholder="WORD">
+          <button class="btn btn-search" onclick="fetchMeaning(this)">뜻 찾기</button>
+          <div class="clue-container">
+            <input type="text" class="clue-input" placeholder="한글 뜻/해설 (직접 입력 가능)">
+          </div>
+        </div>
+      `;
+    }
+
+    async function fetchMeaning(btnElement) {
+      const row = btnElement.closest('.input-row');
+      const wordInput = row.querySelector('.word-input').value.trim();
+      const clueContainer = row.querySelector('.clue-container');
+
+      if (!wordInput) { alert("먼저 영어 단어를 입력해주세요."); return; }
+
+      btnElement.innerText = "검색중.."; btnElement.disabled = true;
+
+      try {
+        const response = await fetch(`${GAS_API_URL}?word=${encodeURIComponent(wordInput)}`);
+        const data = await response.json();
+        
+        clueContainer.innerHTML = ''; 
+
+        if (data.meanings && data.meanings.length > 0) {
+          const select = document.createElement('select'); 
+          select.className = 'clue-select';
+          
+          const defaultOpt = document.createElement('option');
+          defaultOpt.text = `[${data.translated || wordInput}] 뜻 선택... (${data.meanings.length}개 검색됨)`;
+          defaultOpt.value = ""; 
+          select.appendChild(defaultOpt);
+
+          data.meanings.forEach((m, idx) => {
+            const opt = document.createElement('option'); 
+            opt.value = m; 
+            opt.text = `${idx + 1}. ${m}`;
+            select.appendChild(opt);
+          });
+
+          const manualOpt = document.createElement('option');
+          manualOpt.value = "manual"; manualOpt.text = "✏️ 직접 입력 / 내용 다듬기";
+          select.appendChild(manualOpt);
+
+          select.addEventListener('change', function() {
+            if (this.value) {
+              const finalValue = this.value === "manual" ? "" : this.value;
+              clueContainer.innerHTML = `<input type="text" class="clue-input" value="${finalValue}" placeholder="한글 뜻/해설">`;
+              if (this.value === "manual") clueContainer.querySelector('input').focus();
+            }
+          });
+          clueContainer.appendChild(select);
+        } else {
+          clueContainer.innerHTML = `<input type="text" class="clue-input" value="" placeholder="검색 결과가 없습니다. 직접 입력해주세요.">`;
+        }
+      } catch (error) {
+        clueContainer.innerHTML = `<input type="text" class="clue-input" value="검색 오류 발생" placeholder="한글 뜻/해설">`;
+      } finally {
+        btnElement.innerText = "뜻 찾기"; btnElement.disabled = false;
+      }
+    }
+
+    document.getElementById('chkShowAnswers').addEventListener('change', function(e) {
+      const board = document.getElementById('crosswordGrid');
+      if (e.target.checked) board.classList.add('show-answers');
+      else board.classList.remove('show-answers');
+    });
+
+    document.getElementById('chkShowLove').addEventListener('change', function(e) {
+      const board = document.getElementById('crosswordGrid');
+      if (e.target.checked) board.classList.remove('hide-love');
+      else board.classList.add('hide-love');
+    });
+
+    let cropper;
+    let croppedImageDataURL = ""; 
+    const imageInput = document.getElementById('imageInput');
+    const cropperModal = document.getElementById('cropperModal');
+    const cropperImage = document.getElementById('cropperImage');
+
+    imageInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          cropperImage.src = event.target.result;
+          cropperModal.classList.remove('hidden'); 
+          setTimeout(() => {
+            if (cropper) cropper.destroy(); 
+            cropper = new Cropper(cropperImage, {
+              aspectRatio: 5 / 1, 
+              viewMode: 1, autoCropArea: 1, background: false 
+            });
+          }, 150); 
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('applyCropBtn').addEventListener('click', () => {
+      if (cropper) croppedImageDataURL = cropper.getCroppedCanvas({ width: 800 }).toDataURL('image/jpeg');
+      cropperModal.classList.add('hidden');
+    });
+
+    document.getElementById('cancelCropBtn').addEventListener('click', () => {
+      cropperModal.classList.add('hidden');
+      imageInput.value = ""; croppedImageDataURL = "";
+    });
+
+    const screenInput = document.getElementById('screen-input');
+    const screenOutput = document.getElementById('screen-output');
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+      screenOutput.classList.add('hidden');
+      screenInput.classList.remove('hidden');
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const captureTarget = document.getElementById('captureArea');
+      html2canvas(captureTarget, { 
+        backgroundColor: "#f4f1eb", 
+        scale: 2, useCORS: true 
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'crossword_with_banner.png';
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    });
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      const pairName = document.getElementById('pairName').value || 'CROSSWORD PUZZLE';
+      
+      let wordsData = [];
+      document.querySelectorAll('#wordInputs .input-row').forEach((row) => {
+        const word = row.querySelector('.word-input').value.toUpperCase().trim();
+        let clue = "";
+        const clueInput = row.querySelector('.clue-input');
+        const clueSelect = row.querySelector('.clue-select');
+        
+        if (clueInput) clue = clueInput.value.trim();
+        else if (clueSelect && clueSelect.value !== "manual" && clueSelect.value !== "") clue = clueSelect.value.trim();
+
+        if (word && clue) wordsData.push({ word, clue });
+      });
+
+      if (wordsData.length < 2) {
+        alert("최소 2개 이상의 단어와 확정된 뜻을 입력해주세요.");
+        return;
+      }
+
+      const bannerContainer = document.getElementById('bannerContainer');
+      const outBannerImg = document.getElementById('outBannerImg');
+      if (croppedImageDataURL) {
+        outBannerImg.src = croppedImageDataURL;
+        bannerContainer.classList.add('has-image');
+      } else {
+        outBannerImg.src = "";
+        bannerContainer.classList.remove('has-image');
+      }
+
+      screenInput.classList.add('hidden');
+      screenOutput.classList.remove('hidden');
+      generateCrossword(pairName, wordsData);
+    });
+
+    function generateCrossword(pairName, wordsData) {
+      wordsData.sort((a, b) => b.word.length - a.word.length);
+      const grid = {}; 
+      const placedWords = []; 
+
+      const canPlace = (word, startX, startY, isHorizontal) => {
+        for (let i = 0; i < word.length; i++) {
+          let x = isHorizontal ? startX + i : startX;
+          let y = isHorizontal ? startY : startY + i;
+          let char = word[i];
+          if (grid[`${x},${y}`] && grid[`${x},${y}`].char !== char) return false;
+          let hasUp = grid[`${x},${y-1}`];
+          let hasDown = grid[`${x},${y+1}`];
+          let hasLeft = grid[`${x-1},${y}`];
+          let hasRight = grid[`${x+1},${y}`];
+          if (isHorizontal && !grid[`${x},${y}`]) { if (hasUp || hasDown) return false; }
+          if (!isHorizontal && !grid[`${x},${y}`]) { if (hasLeft || hasRight) return false; }
+        }
+        return true;
+      };
+
+      const placeWord = (wordObj, x, y, isHoriz, num) => {
+        for (let i = 0; i < wordObj.word.length; i++) {
+          let cx = isHoriz ? x + i : x;
+          let cy = isHoriz ? y : y + i;
+          grid[`${cx},${cy}`] = { char: wordObj.word[i] };
+        }
+        placedWords.push({ ...wordObj, x, y, isHoriz, num });
+      };
+
+      let wordNum = 1;
+      placeWord(wordsData[0], 0, 0, true, wordNum++);
+
+      for (let i = 1; i < wordsData.length; i++) {
+        let currentWord = wordsData[i];
+        let placed = false;
+        for (let p = 0; p < placedWords.length && !placed; p++) {
+          let target = placedWords[p];
+          for (let j = 0; j < currentWord.word.length && !placed; j++) {
+            for (let k = 0; k < target.word.length && !placed; k++) {
+              if (currentWord.word[j] === target.word[k]) {
+                let newX = target.isHoriz ? target.x + k : target.x - j;
+                let newY = target.isHoriz ? target.y - j : target.y + k;
+                let newHoriz = !target.isHoriz;
+                let startPrevX = newHoriz ? newX - 1 : newX;
+                let startPrevY = newHoriz ? newY : newY - 1;
+                let endNextX = newHoriz ? newX + currentWord.word.length : newX;
+                let endNextY = newHoriz ? newY : newY + currentWord.word.length;
+                if (!grid[`${startPrevX},${startPrevY}`] && !grid[`${endNextX},${endNextY}`]) {
+                  if (canPlace(currentWord.word, newX, newY, newHoriz)) {
+                    placeWord(currentWord, newX, newY, newHoriz, wordNum++);
+                    placed = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      renderCrossword(pairName, grid, placedWords);
+    }
+
+    function renderCrossword(pairName, grid, placedWords) {
+      document.getElementById('outPairName').innerText = pairName;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let key in grid) {
+        let [x, y] = key.split(',').map(Number);
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+      minX--; maxX++; minY--; maxY++;
+      let cols = maxX - minX + 1;
+      let rows = maxY - minY + 1;
+
+      const board = document.getElementById('crosswordGrid');
+      board.style.gridTemplateColumns = `repeat(${cols}, 40px)`;
+      board.style.gridTemplateRows = `repeat(${rows}, 40px)`;
+      board.innerHTML = '';
+
+      // 💡 LOVE 글자가 모두 존재하는지 히든 로직 검사
+      let foundLetters = new Set();
+      for (let key in grid) {
+        if (grid[key]) foundLetters.add(grid[key].char.toUpperCase());
+      }
+      let hasAllLove = ['L', 'O', 'V', 'E'].every(letter => foundLetters.has(letter));
+
+      const loveToggleLabel = document.getElementById('loveToggleLabel');
+      const chkShowLove = document.getElementById('chkShowLove');
+      
+      // 💡 4글자가 모두 있으면 체크박스를 띄우고 서클 활성화, 아니면 아예 숨김 처리
+      if (hasAllLove) {
+        loveToggleLabel.classList.remove('hidden');
+        chkShowLove.checked = true;
+        board.classList.remove('hide-love');
+      } else {
+        loveToggleLabel.classList.add('hidden');
+        chkShowLove.checked = false;
+        board.classList.add('hide-love');
+      }
+
+      document.getElementById('chkShowAnswers').checked = false;
+      board.classList.remove('show-answers');
+
+      let numMap = {};
+      placedWords.forEach(w => { numMap[`${w.x},${w.y}`] = w.num; });
+      let loveTracker = { 'L': false, 'O': false, 'V': false, 'E': false };
+
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          let cellData = grid[`${x},${y}`];
+          let cellDiv = document.createElement('div');
+          
+          if (cellData) {
+            cellDiv.className = 'cw-cell cw-letter';
+            let char = cellData.char;
+            
+            // 💡 L,O,V,E 4글자가 전부 크로스워드 상에 있을 때만 서클 디자인을 적용
+            if (hasAllLove && ['L','O','V','E'].includes(char) && !loveTracker[char]) {
+              cellDiv.classList.add('love-circle');
+              loveTracker[char] = true;
+            }
+            if (numMap[`${x},${y}`]) {
+              cellDiv.innerHTML = `<span class="cw-number">${numMap[`${x},${y}`]}</span>`;
+            }
+            cellDiv.innerHTML += `<span class="cw-char">${char}</span>`;
+          } else {
+            cellDiv.className = 'cw-cell cw-empty';
+          }
+          board.appendChild(cellDiv);
+        }
+      }
+
+      const acrossUl = document.getElementById('acrossClues');
+      const downUl = document.getElementById('downClues');
+      acrossUl.innerHTML = ''; downUl.innerHTML = '';
+
+      placedWords.forEach(w => {
+        let li = document.createElement('li');
+        li.innerHTML = `<span class="clue-num">${w.num}.</span> ${w.clue}`;
+        if (w.isHoriz) acrossUl.appendChild(li);
+        else downUl.appendChild(li);
+      });
+    }
+  </script>
+</body>
+</html>
