@@ -36,33 +36,11 @@
     .newspaper-box::after { bottom: -4px; background: linear-gradient(135deg, var(--paper-bg) 25%, transparent 25%), linear-gradient(225deg, var(--paper-bg) 25%, transparent 25%); background-position: -4px top; background-size: 8px 8px; }
 
     .input-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
-.word-group { 
-  display: flex; 
-  gap: 8px; 
-  flex-shrink: 0; 
-  max-width: 100%;
-}
-.word-input { 
-  width: 130px; 
-  min-width: 0; 
-  text-transform: uppercase; 
-  font-weight: bold; 
-  font-family: 'Courier Prime', monospace; 
-  font-size: 16px !important; 
-}
-input[type="text"], select.clue-select, input[type="file"] { 
-  box-sizing: border-box; 
-  padding: 10px; 
-  border: 1px solid #d7ccc8; 
-  border-radius: 0; 
-  font-family: inherit; 
-  font-size: 14px; 
-  outline: none; 
-  transition: border 0.2s; 
-}
+    .word-group { display: flex; gap: 8px; flex-shrink: 0; max-width: 100%; }
+    .word-input { width: 130px; min-width: 0; text-transform: uppercase; font-weight: bold; font-family: 'Courier Prime', monospace; font-size: 16px !important; }
+    input[type="text"], select.clue-select, input[type="file"] { box-sizing: border-box; padding: 10px; border: 1px solid #d7ccc8; border-radius: 0; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s; }
     input[type="text"]:focus, select.clue-select:focus { border-color: #8d6e63; }
     
-    .word-input { width: 130px; text-transform: uppercase; font-weight: bold; font-family: 'Courier Prime', monospace; font-size: 16px !important; }
     .clue-container { flex-grow: 1; display: flex; flex-direction: column; width: 100%; }
     .clue-input, .clue-select { width: 100%; box-sizing: border-box; }
     
@@ -85,62 +63,43 @@ input[type="text"], select.clue-select, input[type="file"] {
     .layout-bottom { display: flex; width: 100%; gap: 30px; }
     
     .layout-left { flex: 1; border-right: 1px dashed #a1887f; padding-right: 30px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
-    .layout-right { flex: 1.2; display: flex; flex-direction: column; }
+    .layout-right { flex: 1.2; display: flex; flex-direction: column; min-width: 280px; }
 
     .crossword-board { display: grid; gap: 0; background: var(--soft-black); border: 3px solid var(--soft-black); padding: 2px; }
-    .cw-cell { position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+    .cw-cell { position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
     .cw-letter { background: #ffffff; border: 1px solid var(--soft-black); margin-top: -1px; margin-left: -1px; }
     .cw-empty { background: transparent; border: none; }
     .cw-number { position: absolute; top: 2px; left: 3px; font-size: 10px; color: #8d6e63; font-weight: bold; line-height: 1; }
     
-    .cw-char { font-size: 28px; font-family: 'Caveat', cursive; color: transparent; transition: color 0.2s; }
+    .cw-char { font-size: 22px; font-family: 'Caveat', cursive; color: transparent; transition: color 0.2s; }
     .crossword-board.show-answers .cw-char { color: #3e2723; }
     
-    .love-circle::after { content: ''; position: absolute; width: 32px; height: 32px; border: 2px solid #bf360c; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.2s; }
+    .love-circle::after { content: ''; position: absolute; width: 26px; height: 26px; border: 2px solid #bf360c; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.2s; }
     .crossword-board.hide-love .love-circle::after { opacity: 0; }
 
-    .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; overflow: hidden; border-radius: 2px; margin-left: 0; }
+    .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; border-radius: 2px; margin-left: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
     .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
-    .banner-container img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.85; display: none; }
-    .banner-container.has-image img { display: block; }
     
     .pair-title { position: relative; z-index: 2; font-size: 34px; font-weight: bold; margin: 0; font-family: 'Courier Prime', monospace; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9); text-align: center; }
 
-    .clue-list h3 { 
-      margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; 
-      font-family: 'Chiron Sung HK', serif;
-    }
+    .clue-list h3 { margin-top: 0; margin-bottom: 12px; font-size: 18px; color: #8d6e63; border-bottom: 1px solid #d7ccc8; padding-bottom: 5px; font-family: 'Chiron Sung HK', serif; }
     .clue-list ul { list-style: none; padding: 0; margin: 0 0 25px 0; }
-    .clue-list li { 
-      margin-bottom: 10px; 
-      font-size: 15px; 
-      line-height: 1.6; 
-      word-break: keep-all; 
-      font-family: 'Chiron Sung HK', serif; 
-      padding-left: 22px; 
-      text-indent: -22px; 
-    }
+    .clue-list li { margin-bottom: 10px; font-size: 15px; line-height: 1.6; word-break: keep-all; font-family: 'Chiron Sung HK', serif; padding-left: 22px; text-indent: -22px; }
     .clue-num { font-weight: bold; color: #bf360c; margin-right: 6px; font-size: 14px; }
 
-    .reporter-name { 
-      width: 100%; text-align: right; font-size: 12px; color: #8d6e63; margin-top: 25px; padding-top: 8px; border-top: 1px dashed #d7ccc8; font-weight: bold;
-      font-family: 'Chiron Sung HK', serif;
-    }
+    .reporter-name { width: 100%; text-align: right; font-size: 12px; color: #8d6e63; margin-top: 25px; padding-top: 8px; border-top: 1px dashed #d7ccc8; font-weight: bold; font-family: 'Chiron Sung HK', serif; }
 
     .custom-crop-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); z-index: 999999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .cropper-content { background-color: #ffffff; padding: 20px; width: 90%; max-width: 650px; box-sizing: border-box; }
     .cropper-container-box { width: 100%; height: 350px; background: #eee; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .cropper-container-box img { display: block; max-width: 100%; max-height: 100%; }
 
-@media (max-width: 600px) {
-  .newspaper-box { padding: 30px 15px; } 
-  .input-row { flex-direction: column; gap: 8px; }
-  .word-group { width: 100%; }
-  .word-input { 
-    flex: 1; 
-    min-width: 0; 
-  } 
-}
+    @media (max-width: 600px) {
+      .newspaper-box { padding: 30px 15px; } 
+      .input-row { flex-direction: column; gap: 8px; }
+      .word-group { width: 100%; }
+      .word-input { flex: 1; min-width: 0; } 
+    }
   </style>
 </head>
 <body>
@@ -185,7 +144,6 @@ input[type="text"], select.clue-select, input[type="file"] {
             
             <div class="layout-top">
               <div class="banner-container" id="bannerContainer">
-                <img id="outBannerImg" src="">
                 <h2 class="pair-title" id="outPairName">PAIR NAME</h2>
               </div>
             </div>
@@ -353,7 +311,7 @@ input[type="text"], select.clue-select, input[type="file"] {
     });
 
     document.getElementById('applyCropBtn').addEventListener('click', () => {
-      if (cropper) croppedImageDataURL = cropper.getCroppedCanvas({ width: 800 }).toDataURL('image/jpeg');
+      if (cropper) croppedImageDataURL = cropper.getCroppedCanvas({ width: 800 }).toDataURL('image/png');
       cropperModal.classList.add('hidden');
     });
 
@@ -405,12 +363,12 @@ input[type="text"], select.clue-select, input[type="file"] {
       }
 
       const bannerContainer = document.getElementById('bannerContainer');
-      const outBannerImg = document.getElementById('outBannerImg');
+
       if (croppedImageDataURL) {
-        outBannerImg.src = croppedImageDataURL;
+        bannerContainer.style.backgroundImage = `url(${croppedImageDataURL})`;
         bannerContainer.classList.add('has-image');
       } else {
-        outBannerImg.src = "";
+        bannerContainer.style.backgroundImage = 'none';
         bannerContainer.classList.remove('has-image');
       }
 
@@ -502,8 +460,8 @@ input[type="text"], select.clue-select, input[type="file"] {
       let rows = maxY - minY + 1;
 
       const board = document.getElementById('crosswordGrid');
-      board.style.gridTemplateColumns = `repeat(${cols}, 40px)`;
-      board.style.gridTemplateRows = `repeat(${rows}, 40px)`;
+      board.style.gridTemplateColumns = `repeat(${cols}, 32px)`;
+      board.style.gridTemplateRows = `repeat(${rows}, 32px)`;
       board.innerHTML = '';
 
       let foundLetters = new Set();
