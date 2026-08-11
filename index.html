@@ -71,7 +71,6 @@
     .cw-empty { background: transparent; border: none; }
     .cw-number { position: absolute; top: 2px; left: 3px; font-size: 10px; color: #8d6e63; font-weight: bold; line-height: 1; }
     
-    /* 💡 투명색(transparent) 대신 불투명도(opacity: 0)를 사용하여 캡처 버그 해결 */
     .cw-char { font-size: 22px; font-family: 'Caveat', cursive; color: #3e2723; opacity: 0; transition: opacity 0.2s; }
     .crossword-board.show-answers .cw-char { opacity: 1; }
     
@@ -79,7 +78,6 @@
     .crossword-board.hide-love .love-circle::after { opacity: 0; }
 
     .banner-container { position: relative; width: 97%; min-height: 40px; margin-bottom: 15px; border-bottom: 2px solid #a1887f; display: flex; align-items: flex-end; padding-bottom: 10px; border-radius: 2px; margin-left: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
-    /* 💡 이미지에 미세하게 오버레이를 만들 수 있는 내부 그림자(box-shadow) 제거 */
     .banner-container.has-image { min-height: 100px; padding: 15px; border-bottom: none; align-items: center; justify-content: center; }
     
     .pair-title { position: relative; z-index: 2; font-size: 34px; font-weight: bold; margin: 0; font-family: 'Courier Prime', monospace; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 0 10px rgba(255,255,255,0.9); text-align: center; }
@@ -489,7 +487,17 @@
     function renderCrossword(pairName, grid, placedWords) {
       document.getElementById('outPairName').innerText = pairName;
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      
+      // 💡 1. 모든 L, O, V, E 의 후보 좌표를 수집합니다.
+      let candidates = { 'L': [], 'O': [], 'V': [], 'E': [] };
       for (let key in grid) {
+        if (grid[key]) {
+          let char = grid[key].char.toUpperCase();
+          if (candidates[char] !== undefined) {
+            let [x, y] = key.split(',').map(Number);
+            candidates[char].push({x, y, key});
+          }
+        }
         let [x, y] = key.split(',').map(Number);
         minX = Math.min(minX, x); maxX = Math.max(maxX, x);
         minY = Math.min(minY, y); maxY = Math.max(maxY, y);
@@ -503,11 +511,43 @@
       board.style.gridTemplateRows = `repeat(${rows}, 32px)`;
       board.innerHTML = '';
 
-      let foundLetters = new Set();
-      for (let key in grid) {
-        if (grid[key]) foundLetters.add(grid[key].char.toUpperCase());
+      // 💡 2. 후보가 모두 있는지 확인하고, 가장 멀리 떨어진 최적의 조합을 찾습니다.
+      let hasAllLove = candidates['L'].length > 0 && candidates['O'].length > 0 && candidates['V'].length > 0 && candidates['E'].length > 0;
+      let chosenLoveKeys = new Set();
+
+      if (hasAllLove) {
+        let bestCombo = null;
+        let maxMinDist = -1;
+
+        for (let l of candidates['L']) {
+          for (let o of candidates['O']) {
+            for (let v of candidates['V']) {
+              for (let e of candidates['E']) {
+                let pts = [l, o, v, e];
+                let minDist = Infinity;
+                
+                // 선택된 4개 좌표 사이의 모든 거리를 계산해 '가장 가까운 거리'를 찾습니다.
+                for (let i = 0; i < 4; i++) {
+                  for (let j = i + 1; j < 4; j++) {
+                    let dist = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+                    if (dist < minDist) minDist = dist;
+                  }
+                }
+                
+                // '가장 가까운 거리'가 기존 조합보다 멀다면 이 조합을 1등으로 저장합니다.
+                if (minDist > maxMinDist) {
+                  maxMinDist = minDist;
+                  bestCombo = [l.key, o.key, v.key, e.key];
+                }
+              }
+            }
+          }
+        }
+        
+        if (bestCombo) {
+          bestCombo.forEach(k => chosenLoveKeys.add(k));
+        }
       }
-      let hasAllLove = ['L', 'O', 'V', 'E'].every(letter => foundLetters.has(letter));
 
       const loveToggleLabel = document.getElementById('loveToggleLabel');
       const chkShowLove = document.getElementById('chkShowLove');
@@ -527,7 +567,6 @@
 
       let numMap = {};
       placedWords.forEach(w => { numMap[`${w.x},${w.y}`] = w.num; });
-      let loveTracker = { 'L': false, 'O': false, 'V': false, 'E': false };
 
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
@@ -538,10 +577,11 @@
             cellDiv.className = 'cw-cell cw-letter';
             let char = cellData.char;
             
-            if (hasAllLove && ['L','O','V','E'].includes(char) && !loveTracker[char]) {
+            // 💡 3. 사전에 찜해둔 최적의 조합(가장 멀리 떨어진 좌표)에만 동그라미를 그립니다.
+            if (hasAllLove && chosenLoveKeys.has(`${x},${y}`)) {
               cellDiv.classList.add('love-circle');
-              loveTracker[char] = true;
             }
+            
             if (numMap[`${x},${y}`]) {
               cellDiv.innerHTML = `<span class="cw-number">${numMap[`${x},${y}`]}</span>`;
             }
